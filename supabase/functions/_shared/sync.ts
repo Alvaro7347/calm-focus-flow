@@ -18,7 +18,7 @@ type GEvent = {
 
 type EventsPage = { items?: GEvent[]; nextPageToken?: string };
 
-export type SyncResult = { upserted: number; archived: number };
+export type SyncResult = { upserted: number; archived: number; failed: number };
 
 const MIN_EVENT_MS = 60 * 60 * 1000; // el CHECK de tasks exige ends_at > starts_at
 
@@ -48,7 +48,7 @@ async function listWindowEvents(
 }
 
 // Traduce un evento de Google a columnas de public.tasks.
-function toTaskFields(ev: GEvent, calendarTz: string) {
+function toTaskFields(ev: GEvent, calendarTz: string, areaId: string) {
   if (!ev.start) throw new Error(`Evento ${ev.id} sin inicio`);
 
   const allDay = !!ev.start.date && !ev.start.dateTime;
@@ -76,6 +76,8 @@ function toTaskFields(ev: GEvent, calendarTz: string) {
   const minutes = Math.round((endsAt.getTime() - startsAt.getTime()) / 60000);
 
   return {
+    // tasks.area_id es NOT NULL y el trigger solo valida que coincida con el subproyecto.
+    area_id: areaId,
     title: (ev.summary?.trim() || "(sin título)").slice(0, 500),
     description: ev.description ?? null,
     activity_type: "event" as const,
@@ -104,7 +106,8 @@ export async function syncLink(linkId: string): Promise<SyncResult> {
   const runIso = runStart.toISOString();
   const timeMin = new Date(runStart.getTime() - 30 * DAY_MS).toISOString();
   const timeMax = new Date(runStart.getTime() + 180 * DAY_MS).toISOString();
-  const result: SyncResult = { upserted: 0, archived: 0 };
+  const result: SyncResult = { upserted: 0, archived: 0, failed: 0 };
+  const failures: string[] = [];
 
   try {
     const { data: account, error: accErr } = await db
@@ -118,9 +121,19 @@ export async function syncLink(linkId: string): Promise<SyncResult> {
     const calendar = await gcal<{ timeZone?: string }>(token, calPath(calId));
     const calendarTz = calendar.timeZone ?? "UTC";
 
+    // Área del subproyecto: la tarea debe llevar el mismo area_id (NOT NULL en tasks).
+    const { data: sub, error: subErr } = await db
+      .from("subprojects")
+      .select("projects!inner(area_id)")
+      .eq("id", link.subproject_id)
+      .single();
+    if (subErr || !sub) throw new Error("No se encontró el subproyecto del vínculo");
+    const areaId = (sub.projects as unknown as { area_id: string }).area_id;
+
     const events = await listWindowEvents(token, calId, timeMin, timeMax);
 
     for (const ev of events) {
+      try {
       const { data: existing, error: mapErr } = await db
         .from("google_event_map")
         .select("id, task_id, google_etag")
@@ -150,7 +163,7 @@ export async function syncLink(linkId: string): Promise<SyncResult> {
         continue;
       }
 
-      const fields = toTaskFields(ev, calendarTz);
+      const fields = toTaskFields(ev, calendarTz, areaId);
 
       if (existing) {
         const { error } = await db
@@ -188,10 +201,16 @@ export async function syncLink(linkId: string): Promise<SyncResult> {
         if (mapInsErr) throw mapInsErr;
       }
       result.upserted++;
+      } catch (e) {
+        // Un evento que falla (por ejemplo, solapado con otro, CA001) no detiene el resto del calendario.
+        result.failed++;
+        failures.push(`${ev.summary ?? ev.id}: ${errMsg(e)}`);
+      }
     }
 
-    // Respaldo: eventos del vínculo que ya no aparecen en la ventana y cuyo inicio sí cae dentro de ella
-    // (por ejemplo, borrados sin que llegara el aviso). Los eventos fuera de ventana no se tocan.
+    // Respaldo: eventos del vínculo que ya no aparecen en la ventana y cuyo inicio sí cae dentro de ella.
+    // Solo corre si no hubo fallos: un evento que falló podría quedar sin last_seen y archivarse por error.
+    if (failures.length === 0) {
     const { data: stale, error: staleErr } = await db
       .from("google_event_map")
       .select("id, task_id, tasks!inner(starts_at, archived_at)")
@@ -208,10 +227,16 @@ export async function syncLink(linkId: string): Promise<SyncResult> {
       if (error) throw error;
       result.archived++;
     }
+    }
 
     await db
       .from("google_calendar_links")
-      .update({ last_synced_at: runIso, last_error: null })
+      .update({
+        last_synced_at: runIso,
+        last_error: failures.length
+          ? `${failures.length} evento(s) no importados: ${failures.slice(0, 5).join(" | ")}`.slice(0, 1000)
+          : null,
+      })
       .eq("id", linkId);
 
     return result;
