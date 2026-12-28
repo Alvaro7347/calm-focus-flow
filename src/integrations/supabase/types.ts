@@ -614,6 +614,149 @@ export type Database = {
           },
         ]
       }
+      google_calendar_accounts: {
+        Row: {
+          created_at: string
+          google_email: string | null
+          refresh_token: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          google_email?: string | null
+          refresh_token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          google_email?: string | null
+          refresh_token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_calendar_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      google_calendar_links: {
+        Row: {
+          channel_expires_at: string | null
+          channel_id: string | null
+          channel_resource_id: string | null
+          created_at: string
+          google_calendar_id: string
+          id: string
+          last_error: string | null
+          last_synced_at: string | null
+          subproject_id: string
+          sync_enabled: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel_expires_at?: string | null
+          channel_id?: string | null
+          channel_resource_id?: string | null
+          created_at?: string
+          google_calendar_id: string
+          id?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          subproject_id: string
+          sync_enabled?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          channel_expires_at?: string | null
+          channel_id?: string | null
+          channel_resource_id?: string | null
+          created_at?: string
+          google_calendar_id?: string
+          id?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          subproject_id?: string
+          sync_enabled?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_calendar_links_subproject_id_fkey"
+            columns: ["subproject_id"]
+            isOneToOne: false
+            referencedRelation: "subprojects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "google_calendar_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      google_event_map: {
+        Row: {
+          created_at: string
+          google_calendar_id: string
+          google_etag: string | null
+          google_event_id: string
+          id: string
+          last_seen_at: string
+          task_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          google_calendar_id: string
+          google_etag?: string | null
+          google_event_id: string
+          id?: string
+          last_seen_at?: string
+          task_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          google_calendar_id?: string
+          google_etag?: string | null
+          google_event_id?: string
+          id?: string
+          last_seen_at?: string
+          task_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_event_map_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: true
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "google_event_map_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       habit_logs: {
         Row: {
           created_at: string
@@ -1434,12 +1577,14 @@ export type Database = {
           goal_id: string | null
           habit_id: string | null
           id: string
+          is_all_day: boolean
           priority: Database["public"]["Enums"]["task_priority"]
           routine_id: string | null
           source: Database["public"]["Enums"]["task_source"]
           starts_at: string | null
           status: Database["public"]["Enums"]["task_status"]
           subproject_id: string | null
+          timezone: string | null
           title: string
           updated_at: string
           user_id: string
@@ -1461,12 +1606,14 @@ export type Database = {
           goal_id?: string | null
           habit_id?: string | null
           id?: string
+          is_all_day?: boolean
           priority?: Database["public"]["Enums"]["task_priority"]
           routine_id?: string | null
           source?: Database["public"]["Enums"]["task_source"]
           starts_at?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           subproject_id?: string | null
+          timezone?: string | null
           title: string
           updated_at?: string
           user_id: string
@@ -1487,12 +1634,14 @@ export type Database = {
           goal_id?: string | null
           habit_id?: string | null
           id?: string
+          is_all_day?: boolean
           priority?: Database["public"]["Enums"]["task_priority"]
           routine_id?: string | null
           source?: Database["public"]["Enums"]["task_source"]
           starts_at?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           subproject_id?: string | null
+          timezone?: string | null
           title?: string
           updated_at?: string
           user_id?: string
