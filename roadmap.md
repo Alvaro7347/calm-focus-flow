@@ -11,4 +11,3 @@
 - [ ] La importación no asigna Área a los eventos nuevos y la base la exige: espera permiso de Álvaro para corregir
 - [ ] Un evento que se cruza con otro detiene la importación de ese calendario: por decidir
 - [ ] Falta programar el respaldo cada 15 min y la renovación diaria de avisos: por decidir
-- [ ] Error de compilación anterior en el detalle de Hábito (HabitoDetalleDialog.tsx): espera permiso

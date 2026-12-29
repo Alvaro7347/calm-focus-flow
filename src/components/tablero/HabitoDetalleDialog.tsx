@@ -75,7 +75,7 @@ export function HabitoDetalleDialog({ habito, open, onOpenChange }: Props) {
       await updateHabit(habito.id, {
         reason_text: (patch.razon ?? razon).trim() || null,
         desired_future_text: (patch.futuro ?? futuro).trim() || null,
-        frequency_rule: nuevaFrecuencia as unknown as Json,
+        frequency_rule: nuevaFrecuencia as unknown as NonNullable<Json>,
       });
       await invalidateActivityGraph(qc);
     } catch (err) {
